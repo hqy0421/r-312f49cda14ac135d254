@@ -1,9 +1,19 @@
 """Relocate captions and markers through an editorial cut decision."""
 
 from dataclasses import dataclass, replace
+from uuid import uuid4
 
 from ..model.project import Loss
 from ..timing.timeline import Shot, Timeline, integer, label
+
+
+def loss_key():
+    return uuid4().hex
+
+
+def cue_snapshot(cue):
+    return {"old_start": cue.start, "old_end": cue.end, "text": cue.text,
+            "language": cue.language, "speaker": cue.speaker, "lane": cue.lane}
 
 
 @dataclass(frozen=True)
@@ -66,7 +76,8 @@ def preview(project, decision):
                 segments.append([target])
             last_source = source
         if removed:
-            losses.append(Loss("cue", cue.id, project.version, tuple(removed)))
+            losses.append(Loss("cue", cue.id, project.version, tuple(removed),
+                               key=loss_key(), **cue_snapshot(cue)))
         if len(segments) == 1:
             start, end = segments[0][0], segments[0][-1] + 1
             output.append(replace(cue, start=start, end=end))
@@ -83,7 +94,7 @@ def preview(project, decision):
         if marker.frame in links:
             markers.append(replace(marker, frame=links[marker.frame]))
         else:
-            losses.append(Loss("marker", marker.id, project.version, (marker.frame,)))
+            losses.append(Loss("marker", marker.id, project.version, (marker.frame,), key=loss_key()))
     revised = replace(project, version=version, timeline=timeline, cues=tuple(output),
                       markers=tuple(markers), losses=tuple(losses))
     return Proposal(project, revised, len(links))

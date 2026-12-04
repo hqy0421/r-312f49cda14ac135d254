@@ -43,6 +43,18 @@ class Loss:
     id: str
     from_version: str
     missing: tuple[int, ...]
+    key: str = ""
+    old_start: int | None = None
+    old_end: int | None = None
+    text: str | None = None
+    language: str | None = None
+    speaker: str | None = None
+    lane: str | None = None
+    state: str = "open"
+    restored_id: str | None = None
+    restored_start: int | None = None
+    restored_end: int | None = None
+    restored_version: str | None = None
 
 
 @dataclass(frozen=True)
@@ -136,7 +148,12 @@ def load_project(path):
         tuple(data["speakers"].items()), tuple(Track(**row) for row in data["tracks"]),
         tuple(Cue(**row) for row in data["cues"]),
         tuple(Marker(**row) for row in data["markers"]),
-        tuple(Loss(row["kind"], row["id"], row["from_version"], tuple(row["missing"]))
+        tuple(Loss(row["kind"], row["id"], row["from_version"], tuple(row["missing"]),
+                   key=row.get("key", ""), old_start=row.get("old_start"),
+                   old_end=row.get("old_end"), text=row.get("text"), language=row.get("language"),
+                   speaker=row.get("speaker"), lane=row.get("lane"), state=row.get("state", "open"),
+                   restored_id=row.get("restored_id"), restored_start=row.get("restored_start"),
+                   restored_end=row.get("restored_end"), restored_version=row.get("restored_version"))
               for row in data.get("losses", [])),
     )
 

@@ -69,6 +69,77 @@ class DesktopTests(TestCase):
                              {"en.vtt", "zh.vtt", "review.json"})
 
 
+    def test_loss_room_restores_dropped_caption_and_keeps_other_to_dos_open(self):
+        import tkinter as tk
+        from unittest import mock
+
+        from cutcaption.desktop import EXAMPLES, Workbench
+        from cutcaption.model.project import load_project
+        from cutcaption.timing.conform import preview
+
+        work = Workbench(self.root, load_project(EXAMPLES / "pilot.json"))
+        self.root.update()
+        with mock.patch("cutcaption.desktop.filedialog.askopenfilename",
+                        return_value=str(EXAMPLES / "revision-b.json")):
+            work.load_decision()
+        popup = next(child for child in self.root.winfo_children() if isinstance(child, tk.Toplevel))
+        accept = next(child for frame in popup.winfo_children() for child in frame.winfo_children()
+                      if getattr(child, "winfo_class", lambda: "")() == "TButton"
+                      and child.cget("text") == "Accept conform")
+        accept.invoke()
+        self.root.update()
+        self.assertEqual(work.project.version, "cut-b")
+
+        menu = self.root.nametowidget(self.root["menu"])
+        review = self.root.nametowidget(menu.entrycget("Review", "menu"))
+        before = set(self.root.winfo_children())
+        review.invoke("Conform loss records…")
+        self.root.update()
+        room_window = next(child for child in self.root.winfo_children()
+                           if child not in before and isinstance(child, tk.Toplevel))
+        room = room_window.report
+
+        def row_for(caption_id):
+            return next(index for index, row in enumerate(room.table.rows) if row.loss.id == caption_id)
+
+        open_before = len(room.table.rows)
+        room.table.tree.selection_set(str(row_for("en-booth")))
+        self.root.update()
+        self.assertEqual(room.start_field.get(), str(work.frame))
+        room.start_field.set("6")
+        room.end_field.set("8")
+        room.restore_button.invoke()
+        self.root.update()
+
+        self.assertTrue(any(cue.id == "en-booth-restored" and (cue.start, cue.end) == (6, 8)
+                            for cue in work.project.cues))
+        handled = next(loss for loss in work.project.losses
+                       if loss.id == "en-booth" and loss.restored_id == "en-booth-restored")
+        self.assertEqual(handled.state, "restored")
+        # The same original line in the other language is still an independent open to-do.
+        self.assertTrue(any(loss.id == "zh-booth" and loss.state == "open"
+                            for loss in work.project.losses))
+        room.scope.set("Open")
+        room.refresh()
+        self.assertEqual(len(room.table.rows), open_before - 1)
+
+        # A landing point beyond the current cut must not close or alter the record.
+        room.scope.set("All")
+        room.refresh()
+        bridge_index = row_for("en-bridge")
+        room.table.tree.selection_set(str(bridge_index))
+        self.root.update()
+        last = len(work.project.timeline.boundaries) - 1
+        room.start_field.set(str(last))
+        room.end_field.set(str(last + 2))
+        room.restore_button.invoke()
+        self.root.update()
+        bridge = next(loss for loss in work.project.losses if loss.id == "en-bridge")
+        self.assertEqual(bridge.state, "open")
+        self.assertIsNone(bridge.restored_id)
+        self.assertTrue(room.status.get())
+        room_window.destroy()
+
     def test_review_menu_catalog_markers_notes_import_and_snapshot_comparison(self):
         import tkinter as tk
 

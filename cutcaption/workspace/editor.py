@@ -19,6 +19,7 @@ from .catalog_window import ProjectCatalog
 from .comparison_window import choose_comparison
 from .marker_window import TimelineMarkers
 from .notes_window import workspace_notes
+from .loss_window import LossRoom
 from .release_reports import choose_cut, choose_delivery
 from .subrip_window import choose_subrip
 
@@ -59,6 +60,7 @@ class Workbench:
             ("Preview conform impact…", choose_cut),
             ("Inspect subtitle delivery…", choose_delivery),
             ("Caption review notes…", workspace_notes),
+            ("Conform loss records…", LossRoom),
             ("Project settings…", ProjectCatalog),
             ("Import SubRip subtitles…", choose_subrip),
         )

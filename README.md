@@ -66,6 +66,17 @@ changed. Import SubRip subtitles previews UTF-8 SRT entries against the open cut
 to a language track. Use a signed millisecond offset when the imported file starts at a different time.
 Skipped duplicate or out-of-cut entries remain visible in the preview.
 
+Conform loss records keep every caption and marker dropped by a cut revision, each with its own
+stable identity and (for captions) the original text plus the old picture frame range. Open
+**Conform loss records…** to work the to-dos from any revision: the register shows the old range,
+the dropped frames and the original wording, and can be filtered by state, source cut or caption
+text. Restore a selected caption by entering a new start and end frame on the current cut. When
+the landing point lies outside the current program, the change is rejected and that record stays
+open and untouched. A confirmed restore adds a normal caption whose parent is the original id and
+marks only that record resolved; to-dos left by other revisions, including another loss of the same
+line, keep their own independent state. The restored caption id and landing frames persist in the
+project JSON, so reopening the project still links each handled record to its new subtitle.
+
 The same underlying checks can be run without opening the desktop.
 
 ```text

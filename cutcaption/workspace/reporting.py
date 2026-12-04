@@ -13,6 +13,8 @@ class Report:
         self.window.geometry(geometry)
         self.window.minsize(580, 370)
         self.window.transient(parent)
+        # Expose the report controller through its window for callers and tests.
+        self.window.report = self
         self.filters = ttk.Frame(self.window, padding=(12, 10))
         self.filters.pack(fill="x")
         self.summary = tk.StringVar(self.window)
